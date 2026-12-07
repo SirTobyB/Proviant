@@ -9,6 +9,7 @@ import { deleteImage } from '#lib/server/images.js';
 import { moveStockEntryFromForm, updateStockEntryFromForm } from '#lib/server/stock.js';
 import {
 	describePicnicError,
+	logPicnicError,
 	getConnectionState,
 	getProductDetails,
 	type CatalogPrice,
@@ -17,7 +18,6 @@ import {
 import { applyProductFacts } from '#lib/server/articleImport.js';
 import { addToCartAction, cartQuantitiesForPage } from '#lib/server/cartButton.js';
 import { storePrices } from '#lib/server/prices.js';
-import { logWarn } from '#lib/server/log.js';
 import { eq } from 'drizzle-orm';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -45,10 +45,7 @@ async function picnicDetails(
 		if (price) storePrices(new Map([[picnicId, price]]));
 		return { price, unitPrice };
 	} catch (err) {
-		logWarn('Picnic-Produkt für Artikelseite nicht abrufbar', {
-			picnicId,
-			fehler: err instanceof Error ? err.message : String(err)
-		});
+		logPicnicError('Produkt für Artikelseite', err, { picnicId });
 		return null;
 	}
 }

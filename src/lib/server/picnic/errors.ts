@@ -69,3 +69,20 @@ export function picnicErrorKind(err: unknown): PicnicErrorKind {
 
 	return 'unknown';
 }
+
+const SUMMARY_MAX = 200;
+
+/**
+ * Fehlermeldung als eine Logzeile. Sperrt Picnics Edge, übernimmt picnic-api
+ * die komplette nginx-Fehlerseite samt Zeilenumbrüchen in die Meldung — die
+ * zerriss den Log-Eintrag über sechs Zeilen und sagte dabei nichts, was nicht
+ * schon im Status davor steht.
+ */
+export function errorSummary(err: unknown): string {
+	const message = err instanceof Error ? err.message : String(err);
+	const oneLine = message
+		.replace(/\s*-?\s*<(!doctype|html)[\s\S]*$/i, ' (HTML-Fehlerseite)')
+		.replace(/\s+/g, ' ')
+		.trim();
+	return oneLine.length > SUMMARY_MAX ? oneLine.slice(0, SUMMARY_MAX) + '…' : oneLine;
+}

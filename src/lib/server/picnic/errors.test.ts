@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PicnicAdapterError, picnicErrorKind } from './errors';
+import { PicnicAdapterError, errorSummary, picnicErrorKind } from './errors';
 
 /** Nachbau eines `PicnicApiError` aus picnic-api: Status + Picnics eigener Code. */
 function apiError(status: number, code: string | null): Error {
@@ -53,5 +53,26 @@ describe('picnicErrorKind', () => {
 		expect(picnicErrorKind(apiError(400, 'SOMETHING_ELSE'))).toBe('unknown');
 		expect(picnicErrorKind('kaputt')).toBe('unknown');
 		expect(picnicErrorKind(null)).toBe('unknown');
+	});
+});
+
+describe('errorSummary', () => {
+	// Live (07.12.2026): Picnics Edge sperrt mit einer nginx-Seite, die picnic-api
+	// samt Zeilenumbrüchen in die Meldung übernimmt — das zerriss die Logzeile
+	it('kürzt eine angehängte HTML-Fehlerseite weg und bleibt einzeilig', () => {
+		const err = new Error(
+			'403 Forbidden - <html>\n<head><title>403 Forbidden</title></head>\n<body>\n<center><h1>403 Forbidden</h1></center>\n</body>\n</html>'
+		);
+		expect(errorSummary(err)).toBe('403 Forbidden (HTML-Fehlerseite)');
+	});
+
+	it('fasst Leerraum zusammen und deckelt die Länge', () => {
+		expect(errorSummary(new Error('a\n  b\tc'))).toBe('a b c');
+		expect(errorSummary(new Error('x'.repeat(500)))).toBe('x'.repeat(200) + '…');
+	});
+
+	it('kommt mit Nicht-Fehlern zurecht', () => {
+		expect(errorSummary('kaputt')).toBe('kaputt');
+		expect(errorSummary(null)).toBe('null');
 	});
 });

@@ -12,7 +12,7 @@ import path from 'node:path';
 import type { Translate } from '#lib/i18n/index.js';
 import { logWarn } from '#lib/server/log.js';
 import { aggregateChecklist, forecastWindow, type DeliveryChecklistItem } from './checklist';
-import { PicnicAdapterError, picnicErrorKind, type PicnicErrorKind } from './errors';
+import { PicnicAdapterError, errorSummary, picnicErrorKind, type PicnicErrorKind } from './errors';
 import { catalogPrice, tilePrice, type CatalogPrice, type ProductPrice } from './price';
 import { priceTiers } from '#lib/priceTiers.js';
 import type { PriceTier } from '#lib/offers.js';
@@ -50,9 +50,23 @@ export type CartItem = { productId: string; quantity: number };
  * Rohfehler landet im Log. `context` sagt dort, wobei es passiert ist.
  */
 export function describePicnicError(err: unknown, t: Translate, context: string): string {
+	return t(`picnic.error.${logPicnicError(context, err)}`);
+}
+
+/**
+ * Protokolliert einen Picnic-Fehler als eine Zeile mit Fehlerart (`art=rateLimited`
+ * u.ä.) und gibt die Art zurück. Für Stellen, die einen Fehler bewusst
+ * schlucken — ohne diese Zeile blieb etwa ein kurz gesperrter Warenkorb
+ * unauffindbar, die Oberfläche sagte nur „konnte nicht gelesen werden".
+ */
+export function logPicnicError(
+	context: string,
+	err: unknown,
+	details: Record<string, string | number | null | undefined> = {}
+): PicnicErrorKind {
 	const kind = picnicErrorKind(err);
-	logWarn(`Picnic-Fehler: ${context}`, { art: kind, fehler: err instanceof Error ? err.message : String(err) });
-	return t(`picnic.error.${kind}`);
+	logWarn(`Picnic-Fehler: ${context}`, { ...details, art: kind, fehler: errorSummary(err) });
+	return kind;
 }
 
 /** Auth-Key überlebt Neustarts in DATA_DIR (Docker-Volume) */
@@ -709,19 +723,53 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 export async function getProductPrices(ids: string[]): Promise<Map<string, CatalogPrice>> {
 	await ensureLoggedIn();
 	const prices = new Map<string, CatalogPrice>();
+	const failures: Partial<Record<PicnicErrorKind | 'timeout', number>> = {};
 
 	let next = 0;
 	async function worker(): Promise<void> {
 		while (next < ids.length) {
 			const id = ids[next++];
-			const price = await withTimeout(fetchProductPrice(id), PRICE_TIMEOUT_MS);
+			// Bleibt „timeout" stehen, hat `withTimeout` vor Picnic aufgegeben
+			const outcome: { failure: PicnicErrorKind | 'timeout' | null } = { failure: 'timeout' };
+			const price = await withTimeout(
+				fetchProductPrice(id).then(
+					(value) => {
+						outcome.failure = null;
+						return value;
+					},
+					(err: unknown) => {
+						outcome.failure = picnicErrorKind(err);
+						return null;
+					}
+				),
+				PRICE_TIMEOUT_MS
+			);
 			if (price) prices.set(id, price);
+			if (outcome.failure) failures[outcome.failure] = (failures[outcome.failure] ?? 0) + 1;
 		}
 	}
 
 	const workers = Array.from({ length: Math.min(PRICE_CONCURRENCY, ids.length) }, () => worker());
 	await Promise.all(workers);
+
+	// Ausgelistete Produkte (productNotFound) sind Alltag und würden bei jedem
+	// Aufruf der Bestellseite erneut gemeldet — erst alles andere ist ein Hinweis,
+	// etwa ein Ratelimit nach „Preise aktualisieren" mit ~200 Produkten
+	if (Object.keys(failures).some((kind) => kind !== 'productNotFound')) {
+		logWarn('Picnic-Preise teilweise nicht abrufbar', {
+			produkte: ids.length,
+			abgerufen: prices.size,
+			arten: countsText(failures)
+		});
+	}
 	return prices;
+}
+
+/** `{ rateLimited: 3, timeout: 1 }` → „rateLimited:3,timeout:1" für eine Logzeile. */
+function countsText(counts: Partial<Record<string, number>>): string {
+	return Object.entries(counts)
+		.map(([kind, count]) => `${kind}:${count}`)
+		.join(',');
 }
 
 /** Höchstens so viele Aktionsgruppen werden gleichzeitig geladen. */
@@ -740,15 +788,28 @@ export async function getPromotedProducts(): Promise<Map<string, CatalogPrice>> 
 
 	const tiles = sections.flatMap((section) => section.products);
 	const groupIds = [...new Set(sections.flatMap((section) => section.groups.map((group) => group.id)))];
+	const groupFailures: Partial<Record<PicnicErrorKind, number>> = {};
 	for (let i = 0; i < groupIds.length; i += PROMO_GROUP_CONCURRENCY) {
 		const groups = await Promise.all(
 			groupIds.slice(i, i + PROMO_GROUP_CONCURRENCY).map((id) =>
 				getClient()
 					.catalog.getPromotionGroup(id)
-					.catch(() => null)
+					.catch((err) => {
+						const kind = picnicErrorKind(err);
+						groupFailures[kind] = (groupFailures[kind] ?? 0) + 1;
+						return null;
+					})
 			)
 		);
 		for (const group of groups) if (group) tiles.push(...group.products);
+	}
+	// Eine ausgefallene Gruppe kostet nur ihre Angebote — still bleibt es trotzdem
+	// nicht: Ein Ratelimit zeigt sich hier zuerst
+	if (Object.keys(groupFailures).length > 0) {
+		logWarn('Picnic-Aktionsgruppen teilweise nicht abrufbar', {
+			gruppen: groupIds.length,
+			arten: countsText(groupFailures)
+		});
 	}
 
 	const result = new Map<string, CatalogPrice>();
