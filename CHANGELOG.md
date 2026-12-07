@@ -8,6 +8,8 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unveröffentlicht]
 
+## [2.8.1] - 2026-12-07
+
 ### Geändert
 
 - Das Container-Log nennt jetzt den Grund, wenn die Bestellseite den
@@ -23,6 +25,9 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
   Seitenformat (RSC) über einen gemeinsamen Leser; das Ergebnis bleibt laut
   Bibliothek gleich, und Picnic DE liefert die Seite ohnehin noch im alten
   Format.
+- Der Barcode-Scanner nutzt auf dem iPhone die neue Fassung von ZXing
+  (`zxing-wasm` 3.1.7) mit verbesserter Erkennung; Android nutzt weiterhin den
+  eingebauten Scanner des Browsers.
 
 ## [2.8.0] - 2026-11-26
 
@@ -508,7 +513,8 @@ Erste versionierte Fassung — der bisherige Funktionsumfang als Ausgangspunkt.
 - **Fehlerprotokollierung** mit Zeitstempel, Pfad und Fehler-ID im
   Container-Log.
 
-[Unveröffentlicht]: https://github.com/SirTobyB/Proviant/compare/v2.8.0...HEAD
+[Unveröffentlicht]: https://github.com/SirTobyB/Proviant/compare/v2.8.1...HEAD
+[2.8.1]: https://github.com/SirTobyB/Proviant/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/SirTobyB/Proviant/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/SirTobyB/Proviant/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/SirTobyB/Proviant/compare/v2.6.0...v2.7.0
