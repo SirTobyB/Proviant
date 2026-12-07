@@ -8,6 +8,17 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Das Container-Log nennt jetzt den Grund, wenn die Bestellseite den
+  Picnic-Warenkorb oder die offenen Bestellungen nicht lesen kann — vorher
+  stand dort nichts, die Seite meldete nur „konnte nicht gelesen werden“.
+  Ebenso protokolliert werden fehlgeschlagene Preisabrufe (etwa nach
+  „Preise aktualisieren“) und ausgefallene Angebotsgruppen, jeweils als eine
+  Zeile mit der Fehlerart (z. B. `rateLimited`, wenn Picnic kurzzeitig drosselt).
+- Picnic-Fehler im Log bleiben einzeilig: Eine von Picnic gelieferte
+  HTML-Fehlerseite wird nicht mehr über mehrere Zeilen mitgeschrieben.
+
 ## [2.8.0] - 2026-11-26
 
 ### Geändert

@@ -15,7 +15,8 @@ import {
 	request2FACode,
 	verify2FA,
 	addToCart,
-	describePicnicError
+	describePicnicError,
+	logPicnicError
 } from '#lib/server/picnic/index.js';
 import { pricesFor, refreshPrices } from '#lib/server/prices.js';
 import { changeCartQuantity, removeCartLine, swapCartLine, type CartActionResult } from '#lib/server/cartActions.js';
@@ -75,6 +76,9 @@ export const load: PageServerLoad = async () => {
 		const orderQuantities = ordersResult.status === 'fulfilled' ? ordersResult.value : new Map();
 		cartUnavailable = cartResult.status === 'rejected';
 		openOrdersUnavailable = ordersResult.status === 'rejected';
+		// Die Oberfläche meldet nur „nicht lesbar" — warum, steht allein im Log
+		if (cartResult.status === 'rejected') logPicnicError('Warenkorb für Bestellseite', cartResult.reason);
+		if (ordersResult.status === 'rejected') logPicnicError('Offene Bestellungen für Bestellseite', ordersResult.reason);
 
 		suggestions = suggestions
 			.map((s) => {
