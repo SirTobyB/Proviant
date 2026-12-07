@@ -18,6 +18,11 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
   Zeile mit der Fehlerart (z. B. `rateLimited`, wenn Picnic kurzzeitig drosselt).
 - Picnic-Fehler im Log bleiben einzeilig: Eine von Picnic gelieferte
   HTML-Fehlerseite wird nicht mehr über mehrere Zeilen mitgeschrieben.
+- picnic-api auf 5.8.0 angehoben. Die Bibliothek meldet sich bei Picnic damit
+  als aktuelle App-Version (1.253.1) und liest die Angebotsseite im neuen
+  Seitenformat (RSC) über einen gemeinsamen Leser; das Ergebnis bleibt laut
+  Bibliothek gleich, und Picnic DE liefert die Seite ohnehin noch im alten
+  Format.
 
 ## [2.8.0] - 2026-11-26
 
