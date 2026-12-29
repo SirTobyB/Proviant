@@ -131,9 +131,9 @@ Picnic-Funktionen und eine FAQ zur Fehlersuche.
   Wochenplan lesen nur aus dem Cache und nennen dafür das Datum des ältesten
   gezeigten Preises. Laufende Picnic-Angebote werden mit der
   erzielten Ersparnis in Euro angezeigt, je Artikel, je Portion und in
-  Summe. Mehrfachangebote („2 für 4.99€“, „2+1 gratis“, „-50% auf 2.
-  Artikel“) erscheinen als Stückpreis mit Streichpreis und zählen nur für
-  volle Bündel. Die Seite **Angebote** listet alle eigenen Artikel, die gerade
+  Summe. Mehrfachangebote („2 für 4.99€“, „2+1 gratis“, „3 = 20%
+  Rabatt“, „-50% auf 2. Artikel“) erscheinen als Stückpreis mit Streichpreis und
+  zählen nur für volle Bündel. Die Seite **Angebote** listet alle eigenen Artikel, die gerade
   im Angebot sind, Artikel unter Mindestbestand zuerst; fehlt zu einer Zutat der verknüpfte Artikel oder ein gecachter
   Preis, erscheint die Summe als Untergrenze („ab …") statt stillschweigend
   als Null, und die ungepreisten Zutaten werden namentlich genannt.

@@ -8,6 +8,13 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Proviant versteht die Picnic-Angebotsform „3 = 20% Rabatt“ (ab drei Stück
+  20 % günstiger). Solche Artikel fehlten bisher unter „Angebote“; jetzt
+  erscheinen sie wie andere Mehrfachangebote mit Stückpreis und Mindestmenge
+  und zählen in Bestellvorschlägen und Rezeptkosten für volle Bündel mit.
+
 ## [2.8.2] - 2026-12-29
 
 ### Behoben

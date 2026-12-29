@@ -135,9 +135,9 @@ Picnic-functies en een FAQ voor probleemoplossing.
   weekplanning lezen alleen uit de cache en noemen daarbij de datum van de
   oudste getoonde prijs. Lopende Picnic-aanbiedingen worden
   getoond met het bespaarde bedrag in euro's, per artikel, per portie en in
-  totaal. Meervoudsaanbiedingen („2 voor €4,99“, „2+1 gratis“, „-50% op 2e
-  artikel“) verschijnen als stukprijs met doorgestreepte prijs en tellen alleen
-  voor volle bundels. De pagina **Aanbiedingen** toont alle eigen artikelen die
+  totaal. Meervoudsaanbiedingen („2 voor €4,99“, „2+1 gratis“, „3 = 20%
+  korting“, „-50% op 2e artikel“) verschijnen als stukprijs met doorgestreepte
+  prijs en tellen alleen voor volle bundels. De pagina **Aanbiedingen** toont alle eigen artikelen die
   nu in de aanbieding zijn, artikelen onder hun minimumvoorraad eerst;
   ontbreekt bij een ingrediënt het gekoppelde artikel of een gecachte
   prijs, dan verschijnt het totaal als ondergrens („vanaf …") in plaats van

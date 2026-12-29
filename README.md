@@ -124,9 +124,9 @@ a troubleshooting FAQ.
   meal plan read the cache only and name the date of the oldest price they
   show. Running Picnic offers are shown with the
   euro amount saved, per item, per serving and in total. Multi-buy offers
-  ("2 for €4.99", "2+1 free", "-50% on the 2nd item") are converted into a
-  unit price with the regular price struck through and only count for full
-  bundles. The **Offers** page lists every item of yours that is on offer
+  ("2 for €4.99", "2+1 free", "3 = 20% off", "-50% on the 2nd item") are
+  converted into a unit price with the regular price struck through and only
+  count for full bundles. The **Offers** page lists every item of yours that is on offer
   right now, items below their minimum stock first; if an ingredient
   has no linked product or no cached price yet, totals are shown as a lower
   bound ("from €…") rather than a silent zero, and the unpriced ingredients
