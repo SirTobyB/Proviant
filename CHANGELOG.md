@@ -8,6 +8,8 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unveröffentlicht]
 
+## [2.8.2] - 2026-12-29
+
 ### Behoben
 
 - Die Verbindung zu Picnic läuft nicht mehr nach rund 180 Tagen ab. Picnic
@@ -550,7 +552,8 @@ Erste versionierte Fassung — der bisherige Funktionsumfang als Ausgangspunkt.
 - **Fehlerprotokollierung** mit Zeitstempel, Pfad und Fehler-ID im
   Container-Log.
 
-[Unveröffentlicht]: https://github.com/SirTobyB/Proviant/compare/v2.8.1...HEAD
+[Unveröffentlicht]: https://github.com/SirTobyB/Proviant/compare/v2.8.2...HEAD
+[2.8.2]: https://github.com/SirTobyB/Proviant/compare/v2.8.1...v2.8.2
 [2.8.1]: https://github.com/SirTobyB/Proviant/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/SirTobyB/Proviant/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/SirTobyB/Proviant/compare/v2.7.0...v2.7.1
