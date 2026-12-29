@@ -42,7 +42,8 @@ reinen Logik-Module ab: `units.ts`, `suggest.ts`, `mhd.ts`, `format.ts`,
 Wörterbücher), `picnic/unitQuantity.ts`, `picnic/checklist.ts`,
 `picnic/price.ts`, `picnic/search.ts`, `picnic/errors.ts`,
 `picnic/recipeMapping.ts`, `picnic/productFacts.ts`, `picnic/throttle.ts`,
-`picnic/imageCache.ts`, `picnic/tiles.ts`, `offers.ts`,
+`picnic/imageCache.ts`, `picnic/tiles.ts`, `picnic/authKey.ts`,
+`picnic/renewingClient.ts`, `offers.ts`,
 `priceTiers.ts`, `prices.ts`, `deliveryNewItems.ts`. Genau dort steckten die
 schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
 **mit Test**, nicht in eine Route.
@@ -206,6 +207,17 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   belegt eins vor, `state: IMPLICIT`). Warenkorb-Schreibaktionen nur über
   `server/cartActions.ts` — jede liest den Korb danach gegen. Erststart braucht Login + SMS-2FA; der
   Auth-Key liegt in `DATA_DIR/picnic-auth-key` (übersteht Neustarts).
+  Er ist ein JWT mit 180 Tagen Laufzeit. Picnic schickt zu einem älteren Key mit
+  fast jeder Antwort einen neuen mit (Header `x-picnic-auth`; Warenkorb und
+  Lieferungen ja, Suchseite nein, zu einem eben erst ausgestellten Key auch
+  nicht), den picnic-api nur bei der Anmeldung liest. `picnic/renewingClient.ts`
+  liest ihn über das öffentliche `sendRequestWithHeaders` mit — ohne
+  zusätzliche Anfragen; geht die Bibliothek einmal andere Wege, schlägt der
+  zugehörige Test an. `picnic/authKey.ts` entscheidet: nur bei mindestens einem
+  Tag mehr Laufzeit (das ist zugleich die Schreibbremse), gleichem Konto und
+  2FA-Stand, nie bei offener 2FA. Der alte Key bleibt daneben gültig (live
+  geprüft, Dezember 2026). Die Datei nur über `writeAuthKey` schreiben
+  (Zwischenname, dann umbenennen), und den Key nie loggen.
   Grenzen der API (live geprüft): Suche findet **keine EANs**, Produktdetails
   enthalten **keine EAN/GTIN**, Rezept**bilder** sind nicht abrufbar
   (S3 403, auch mit Auth-Header und für alle Größen/Formate — November 2026
@@ -426,7 +438,7 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   esbuild mit **herunter**ziehen. Betroffen ist nur das Laden von
   `drizzle.config.ts`, Verifikation deshalb per `npm run db:generate`.
   Fällt der `@esbuild-kit`-Zweig aus dem Baum, kann der Override weg.
-- **Nicht committen:** `local.db*`, `/data`, `/images`, `picnic-auth-key`, `.env`
+- **Nicht committen:** `local.db*`, `/data`, `/images`, `picnic-auth-key*`, `.env`
   (alle gitignored). Testdaten in der lokalen DB nach Verifikation wieder
   aufräumen.
 - **Versionierung & Changelog:** Die App folgt

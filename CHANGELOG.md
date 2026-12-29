@@ -10,6 +10,12 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ### Behoben
 
+- Die Verbindung zu Picnic läuft nicht mehr nach rund 180 Tagen ab. Picnic
+  verlängert die Anmeldung laufend, Proviant hat das bisher ignoriert — nach
+  einem halben Jahr wäre eine neue Anmeldung mit SMS-Code fällig gewesen. Jetzt
+  übernimmt Proviant die Verlängerung von selbst, höchstens einmal am Tag. Nur
+  wer Picnic in Proviant ein halbes Jahr lang gar nicht nutzt, muss sich neu
+  anmelden.
 - Der Import von Picnic-Rezepten funktioniert wieder. Picnic DE liefert die
   Rezeptseiten inzwischen in einem neuen Format (RSC), das die bisherige
   picnic-api nicht lesen konnte — jeder Import endete mit „Picnic hat die Seite

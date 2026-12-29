@@ -29,6 +29,7 @@ vite.config.ts.timestamp-*
 /data
 /images
 /picnic-images
+picnic-auth-key.tmp
 picnic-auth-key
 
 # Persoenliche Notizen (Zuruf-Kanal fuer Testfunde) — bleiben lokal

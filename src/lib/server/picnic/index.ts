@@ -5,12 +5,11 @@
  * inoffizielle API, ist nur diese Datei betroffen. Grundsatz: Wir befüllen
  * nur den Warenkorb, bestellt wird immer manuell in der Picnic-App.
  */
-import PicnicClient from 'picnic-api';
 import * as env from '$app/env/private';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Translate } from '#lib/i18n/index.js';
-import { logWarn } from '#lib/server/log.js';
+import { logInfo, logWarn } from '#lib/server/log.js';
 import { aggregateChecklist, forecastWindow, type DeliveryChecklistItem } from './checklist';
 import { PicnicAdapterError, errorSummary, picnicErrorKind, type PicnicErrorKind } from './errors';
 import { catalogPrice, tilePrice, type CatalogPrice, type ProductPrice } from './price';
@@ -24,6 +23,8 @@ import { mapPicnicRecipe, recipeAtDefaultPortions } from './recipeMapping';
 import { createThrottle } from './throttle';
 import { extractProductFacts, type NutritionRow, type ProductFacts } from './productFacts';
 import { createImageCache, isValidImageId, type CachedImage } from './imageCache';
+import { readAuthKey, shouldAdoptAuthKey, writeAuthKey } from './authKey';
+import { RenewingPicnicClient } from './renewingClient';
 
 export { picnicErrorKind, isValidImageId };
 export type {
@@ -39,8 +40,6 @@ export type {
 	ProductPrice,
 	ProductSearchHit
 };
-
-type Client = InstanceType<typeof PicnicClient>;
 
 /** Eine Warenkorb-Position: Picnic-Produkt-ID und Anzahl Gebinde. */
 export type CartItem = { productId: string; quantity: number };
@@ -76,7 +75,7 @@ function authKeyFile(): string {
 
 export type ConnectionState = 'unconfigured' | 'disconnected' | 'needs2FA' | 'connected';
 
-let client: Client | null = null;
+let client: RenewingPicnicClient | null = null;
 // 2FA ist offen: Auth-Key liegt vor, ist aber erst nach Code-Eingabe voll gültig
 let pending2FA = false;
 
@@ -84,20 +83,40 @@ function hasCredentials(): boolean {
 	return Boolean(env.PICNIC_USERNAME && env.PICNIC_PASSWORD);
 }
 
-function getClient(): Client {
+function getClient(): RenewingPicnicClient {
 	if (!client) {
 		let authKey: string | undefined;
 		if (fs.existsSync(authKeyFile())) {
 			authKey = fs.readFileSync(authKeyFile(), 'utf8').trim();
 		}
-		client = new PicnicClient({ countryCode: 'DE', authKey });
+		client = new RenewingPicnicClient({ countryCode: 'DE', authKey }, renewAuthKey);
 	}
 	return client;
 }
 
 function persistAuthKey(): void {
 	const key = getClient().authKey;
-	if (key) fs.writeFileSync(authKeyFile(), key, 'utf8');
+	if (key) writeAuthKey(authKeyFile(), key);
+}
+
+/**
+ * Übernimmt einen von Picnic verlängerten Auth-Key, höchstens einmal am Tag
+ * (Regel in `authKey.ts`). Läuft mitten in einem Abruf und darf ihn nicht
+ * scheitern lassen: Klappt das Speichern nicht, gilt der neue Key bis zum
+ * Neustart, danach wieder der alte — der bleibt bei Picnic daneben gültig.
+ */
+function renewAuthKey(offered: string): void {
+	const picnic = getClient();
+	if (!picnic.authKey || !shouldAdoptAuthKey({ current: picnic.authKey, offered, pending2FA, now: Date.now() })) {
+		return;
+	}
+	picnic.authKey = offered;
+	try {
+		persistAuthKey();
+		logInfo('Picnic-Auth-Key verlängert', { ablauf: new Date(readAuthKey(offered)!.expiresAt).toISOString() });
+	} catch (err) {
+		logWarn('Verlängerter Picnic-Auth-Key nicht speicherbar', { fehler: errorSummary(err) });
+	}
 }
 
 export function isLoggedIn(): boolean {
