@@ -33,6 +33,11 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
   (`zxing-wasm` 3.1.9) mit Sicherheits- und Erkennungskorrekturen, unter
   anderem für QR-Codes; Android nutzt weiterhin den eingebauten Scanner des
   Browsers.
+- Proviant meldet sich bei Picnic jetzt mit einer eigenen Geräte-ID statt mit
+  der, die sich alle Nutzer der picnic-api teilen. Sperrt Picnic diese
+  gemeinsame ID, ist Proviant davon nicht betroffen. Die ID entsteht beim
+  ersten Start von selbst und liegt als `picnic-device-id` neben dem Auth-Key
+  im Datenordner; eine neue Anmeldung bei Picnic ist nicht nötig.
 
 ## [2.8.1] - 2026-12-07
 
