@@ -19,8 +19,8 @@ import type { PriceTier } from '#lib/offers.js';
 import { nextOpenDelivery, wantsLivePosition, type DeliveryEta } from '#lib/deliveryEta.js';
 import { extractSearchHits, type ProductSearchHit } from './search';
 import { tileName } from './tiles';
-import { extractRecipeTiles, type ParsedPicnicRecipe, type PicnicRecipeTile } from './recipeImport';
-import { mapPicnicRecipe } from './recipeMapping';
+import type { ParsedPicnicRecipe, PicnicRecipeTile } from './recipeImport';
+import { mapPicnicRecipe, recipeAtDefaultPortions } from './recipeMapping';
 import { createThrottle } from './throttle';
 import { extractProductFacts, type NutritionRow, type ProductFacts } from './productFacts';
 import { createImageCache, isValidImageId, type CachedImage } from './imageCache';
@@ -546,25 +546,6 @@ export async function listOrderedProducts(deliveryLimit = 10): Promise<OrderedPr
 }
 
 /**
- * Rohe Fusion-Seite für unsere eigenen Parser in `recipeImport.ts`.
- *
- * picnic-api 5 hat die Seitenabrufe der Rezepte privat gemacht; `app.getPage`
- * ist der öffentliche Ersatz. Picnic stellt Seiten nach und nach auf RSC um —
- * kommt eine als RSC, verstehen unsere Parser sie nicht. Dann lieber eine
- * klare Meldung als ein still leerer Import.
- */
-async function getFusionPage(pageId: string): Promise<unknown> {
-	const page = await getClient().app.getPage(pageId);
-	if (page.format !== 'fusion') {
-		throw new PicnicAdapterError(
-			'unexpectedFormat',
-			`Picnic liefert die Seite ${pageId.split('?')[0]} in einem unbekannten Format (${page.format})`
-		);
-	}
-	return page.page;
-}
-
-/**
  * Prozessweite Drossel für Rezeptabrufe (siehe `throttle.ts`): „Alle
  * importieren" holt Dutzende Rezeptseiten am Stück, jede gut 1 MB groß.
  */
@@ -576,10 +557,22 @@ const recipeThrottle = createThrottle(1500);
  */
 const productImportThrottle = createThrottle(1000);
 
-/** Rezepte der Picnic-Rezeptseite (Kacheln mit ID und Name). */
+/**
+ * Rezepte der Picnic-Rezeptseite (Kacheln mit ID und Name). Ein Rezept kann in
+ * mehreren Reihen stehen, hier zählt es einmal.
+ *
+ * Die Bibliothek liest die Seite als Fusion wie als RSC. Unser früherer Parser
+ * konnte nur Fusion und hielt Etiketten der Kachel („Vorteilsrezept“) für den
+ * Rezeptnamen.
+ */
 export async function listPicnicRecipes(): Promise<PicnicRecipeTile[]> {
 	await ensureLoggedIn();
-	return extractRecipeTiles(await getFusionPage('meals-page-root'));
+	const { sections } = await getClient().recipe.getRecipeOverview();
+	const byId = new Map<string, PicnicRecipeTile>();
+	for (const { id, name } of sections.flatMap((section) => section.recipes)) {
+		if (id && name && !byId.has(id)) byId.set(id, { id, name });
+	}
+	return [...byId.values()];
 }
 
 /** Ein Gang der Picnic-Favoriten mit seinen Produkten (Quelle für den Artikelimport). */
@@ -630,21 +623,13 @@ export async function listFavoriteProducts(): Promise<FavoriteAisle[]> {
 	return result;
 }
 
-/**
- * Ein Picnic-Rezept, umgerechnet auf seine **Standardportionen**.
- *
- * Ohne Angabe liefert Picnic das Rezept für die Portionenzahl, die zuletzt in
- * der App gewählt war (live: 3 statt 4). Weicht sie ab, wird mit den
- * Standardportionen neu geladen — sonst passten gespeicherte Portionen und
- * Mengen nicht zusammen.
- */
+/** Ein Picnic-Rezept, möglichst mit seinen Standardportionen (siehe `recipeAtDefaultPortions`). */
 export async function getPicnicRecipe(id: string): Promise<ParsedPicnicRecipe> {
 	await ensureLoggedIn();
-	let recipe = await recipeThrottle(() => getClient().recipe.getRecipe(id));
-	if (recipe.defaultPortions > 0 && recipe.portions !== recipe.defaultPortions) {
-		const portions = recipe.defaultPortions;
-		recipe = await recipeThrottle(() => getClient().recipe.getRecipe(id, { portions }));
-	}
+	const recipe = await recipeAtDefaultPortions(
+		(portions) => recipeThrottle(() => getClient().recipe.getRecipe(id, { portions })),
+		(err) => logPicnicError('Rezept nicht auf Standardportionen umstellbar', err, { rezept: id })
+	);
 	return mapPicnicRecipe(recipe);
 }
 

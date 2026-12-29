@@ -8,14 +8,17 @@
  * der App gewählt war. So wurden Mengen für 3 Portionen als 4-Portionen-Rezept
  * gespeichert. Hier stammen Portionen und Mengen aus demselben Abruf.
  *
- * Live geprüft (Picnic DE, November 2026):
+ * Live geprüft (Picnic DE, Dezember 2026, 22 Rezepte):
  * - `neededText` ist die tatsächlich benötigte Menge, z.B. „(0.75 EL
  *   benötigt)“ — `quantity` dagegen die Zahl der **Gebinde** zum Kaufen.
- * - `VARIATION` sowie Zutaten ohne `neededText` (außer Vorrat) gehören zu
- *   Abwandlungen des Rezepts (z.B. vegan) und nicht ins Grundrezept.
+ * - Nur `VARIATION` ist eine Abwandlung (z.B. vegan) und gehört nicht ins
+ *   Grundrezept. Eine fehlende Menge sagt darüber **nichts**: Picnic lässt sie
+ *   bei gerade nicht lieferbaren Produkten weg (Hähnchenbrust, Flädle) und bei
+ *   Zutaten, die der Haushalt in der App selbst ergänzt hat.
  * - `CUPBOARD` und `CORE_STOCKABLE` sind Vorrat; Salz und Pfeffer kommen
  *   ganz ohne Mengenangabe.
  */
+import { picnicErrorKind } from './errors';
 import { cleanText, type ParsedPicnicIngredient, type ParsedPicnicRecipe } from './recipeImport';
 
 const PANTRY_TYPES = new Set(['CUPBOARD', 'CORE_STOCKABLE']);
@@ -62,16 +65,39 @@ function stripHtml(html: string): string {
 function mapIngredient(raw: unknown): ParsedPicnicIngredient | null {
 	const ing = record(raw);
 	const name = text(ing.name);
-	if (!name) return null;
+	if (!name || ing.type === 'VARIATION') return null;
 	const pantry = PANTRY_TYPES.has(String(ing.type));
-	const neededText = text(ing.neededText);
-	const { amount, unit } = parseNeededText(neededText);
-	// Ganz ohne Mengenangabe gehört eine Zutat nur als Vorrat ins Grundrezept,
-	// sonst ist sie Teil einer Abwandlung. Eine vorhandene, aber nicht lesbare
-	// Angabe („½ Bund“, „1-2 Stk.“) ist dagegen eine echte Zutat — die kommt
-	// mit, nur ohne Menge, statt still zu verschwinden.
-	if (ing.type === 'VARIATION' || (neededText === null && !pantry)) return null;
+	// Fehlt die Menge oder ist sie nicht lesbar („½ Bund“, „1-2 Stk.“), kommt die
+	// Zutat ohne Menge mit, statt still zu verschwinden (siehe Dateikopf)
+	const { amount, unit } = parseNeededText(text(ing.neededText));
 	return { name: cleanText(name), amount, unit, picnicId: text(ing.sellingUnitId), pantry };
+}
+
+/**
+ * Lädt ein Rezept mit seinen **Standardportionen**.
+ *
+ * Ohne Angabe liefert Picnic das Rezept für die Portionenzahl, die zuletzt in
+ * der App gewählt war (live: 3 statt 4). Weicht sie ab, wird mit den
+ * Standardportionen neu geladen.
+ *
+ * Nicht jedes Rezept lässt sich umstellen: Eines, das Picnic als schon im Korb
+ * führt (`inBasket`), blieb live bei 2 Portionen, `getRecipe()` wirft dann. In
+ * dem Fall gilt der erste Abruf — Portionen und Mengen passen zusammen. Eine
+ * Drosselung oder ein Netzfehler geht dagegen an den Aufrufer.
+ */
+export async function recipeAtDefaultPortions<R extends { portions: number; defaultPortions: number }>(
+	load: (portions?: number) => Promise<R>,
+	onRefused?: (err: unknown) => void
+): Promise<R> {
+	const shown = await load();
+	if (shown.defaultPortions <= 0 || shown.portions === shown.defaultPortions) return shown;
+	try {
+		return await load(shown.defaultPortions);
+	} catch (err) {
+		if (picnicErrorKind(err) !== 'unknown') throw err;
+		onRefused?.(err);
+		return shown;
+	}
 }
 
 export function mapPicnicRecipe(recipe: unknown): ParsedPicnicRecipe {
