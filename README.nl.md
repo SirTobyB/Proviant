@@ -170,11 +170,14 @@ Picnic-functies en een FAQ voor probleemoplossing.
   blokkade van twee weken voor wat recent gekookt is, optioneel op tag.
   **Import uit Picnic:** neemt Picnic-recepten over — van de receptpagina's,
   uit je bewaarde of je eigen recepten — met porties, hoeveelheden en stappen
-  (*Recepten → Picnic-import*). De hoeveelheden passen altijd bij de
-  standaardporties van het recept; ingrediënten waarvan het Picnic-product al
-  een artikel is, worden meteen gekoppeld, en voorraadingrediënten (zout,
-  olie …) noemt de bereidingstekst. **Alles importeren** haalt elk recept
-  uit een lijst dat er nog niet is na elkaar op, met een korte pauze zodat
+  (*Recepten → Picnic-import*). De hoeveelheden passen bij de
+  geïmporteerde porties — de standaardporties van het recept, voor zover Picnic
+  die aanbiedt; noemt Picnic bij een ingrediënt geen hoeveelheid (bijvoorbeeld
+  omdat het product nu niet leverbaar is), dan komt het zonder hoeveelheid mee.
+  Ingrediënten waarvan het Picnic-product al een artikel is, worden meteen
+  gekoppeld, en voorraadingrediënten (zout, olie …) noemt de bereidingstekst.
+  **Alles importeren** haalt elk recept uit een lijst dat er nog niet is na
+  elkaar op, met een korte pauze zodat
   Picnic niet overspoeld raakt — met voortgang en een stopknop. Receptfoto's
   stelt Picnic niet beschikbaar.
 - **Weekplanning** — maaltijden plannen voor de komende 7 dagen: dagen kiezen

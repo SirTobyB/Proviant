@@ -162,12 +162,15 @@ Picnic-Funktionen und eine FAQ zur Fehlersuche.
   Tags. **Import aus Picnic:** übernimmt Picnic-Rezepte — von der
   Rezeptseite, aus den gespeicherten oder den eigenen Rezepten — mit
   Portionen, Zutatenmengen und Schritten (*Rezepte → Picnic-Import*). Die
-  Mengen passen immer zu den Standardportionen des Rezepts; Zutaten, deren
-  Picnic-Produkt schon als Artikel geführt wird, sind gleich verknüpft, und
-  Vorratszutaten (Salz, Öl …) nennt der Zubereitungstext. **Alle
-  importieren** holt jedes noch fehlende Rezept einer Liste nacheinander mit
-  kurzer Pause, damit Picnic nicht überflutet wird — mit Fortschritt und
-  Abbrechen-Knopf. Rezeptfotos stellt Picnic nicht zur Verfügung.
+  Mengen passen zu den importierten Portionen — den Standardportionen des
+  Rezepts, sofern Picnic sie herausgibt; nennt Picnic zu einer Zutat keine
+  Menge (etwa bei gerade nicht lieferbaren Produkten), kommt sie ohne Menge
+  mit. Zutaten, deren Picnic-Produkt schon als Artikel geführt wird, sind
+  gleich verknüpft, und Vorratszutaten (Salz, Öl …) nennt der
+  Zubereitungstext. **Alle importieren** holt jedes noch fehlende Rezept einer
+  Liste nacheinander mit kurzer Pause, damit Picnic nicht überflutet wird — mit
+  Fortschritt und Abbrechen-Knopf. Rezeptfotos stellt Picnic nicht zur
+  Verfügung.
 - **Wochenplan** — Gerichte für die nächsten 7 Tage planen: Tage auswählen und
   Vorschläge würfeln (ohne Rezept-Wiederholung in der Woche), Tage manuell
   belegen, Portionen anpassen — und die fehlenden Zutaten **aller** geplanten
