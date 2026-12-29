@@ -25,6 +25,21 @@ describe('offerFromLabel', () => {
 		expect(offerFromLabel('2e halve prijs', 300)).toEqual({ unitPrice: 225, minQuantity: 2 });
 	});
 
+	it('rechnet „n = x% Rabatt“ auf den Stückpreis um', () => {
+		// Live im Dezember 2026 an zwei Sorten Weidemilch (1,99 € und 1,79 €)
+		expect(offerFromLabel('3 = 20% Rabatt', 199)).toEqual({ unitPrice: 160, minQuantity: 3 });
+		expect(offerFromLabel('3 = 20% Rabatt', 179)).toEqual({ unitPrice: 144, minQuantity: 3 });
+		// Geht es glatt auf, darf kein Rundungsrest einen Cent aufschlagen
+		expect(offerFromLabel('2 = 45% Rabatt', 100)).toEqual({ unitPrice: 55, minQuantity: 2 });
+	});
+
+	it('deutet „n = x% Rabatt“ nur mit echter Mindestmenge und echtem Rabatt', () => {
+		expect(offerFromLabel('1 = 20% Rabatt', 199)).toBeNull();
+		expect(offerFromLabel('3 = 0% Rabatt', 199)).toBeNull();
+		expect(offerFromLabel('3 = 100% Rabatt', 199)).toBeNull();
+		expect(offerFromLabel('3 = 120% Rabatt', 199)).toBeNull();
+	});
+
 	it('überlässt Einzelrabatte dem Streichpreis der Kachel', () => {
 		// „20% Rabatt“ und „jetzt 2.22€“ beziehen sich auf den Streichpreis; ob
 		// der angezeigte Preis schon rabattiert ist, weiß nur `originalPrice`

@@ -246,8 +246,8 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   Fusion seit 5.3.1 zwar selbst, aber nur den kurzen Kachelnamen ohne Marke;
   unser Parser bleibt, damit Suchtreffer nicht anders heißen als bisher.
   Seit 5.5/5.6 liest die Bibliothek Produkt- und Angebotsseite auch als RSC
-  (NL ist umgestellt, DE noch Fusion, Stand November 2026), seit 5.9–5.11 auch
-  Rezeptliste, Favoriten und Rezeptdetails. Die **Rezeptdetails** hat Picnic DE
+  (NL ist umgestellt, DE bei der Produktseite seit Dezember 2026), seit
+  5.9–5.11 auch Rezeptliste, Favoriten und Rezeptdetails. Die **Rezeptdetails** hat Picnic DE
   im Dezember 2026 umgestellt — ohne Vorwarnung, der Import in 2.8.1 brach
   damit komplett (`UnexpectedPageFormatError`). Meldet die App „unerwartetes
   Format“, zuerst nach einer neueren picnic-api sehen.
@@ -263,8 +263,9 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   dort hinein. Treffer eigener Artikel landen zusätzlich in `picnic_prices`.
   **Einzelrabatte** („20% Rabatt“, „jetzt 2.22€“) nur über `originalPrice`
   deuten, nie aus dem Text: dort ist `displayPrice` schon rabattiert.
-  **Mehrfachangebote** („2 für …“, „n+1 gratis“, „-x% auf 2. Artikel“) haben
-  keinen `originalPrice`; `displayPrice` ist dann der Normalpreis.
+  **Mehrfachangebote** („2 für …“, „n+1 gratis“, „3 = 20% Rabatt“, „-x% auf
+  2. Artikel“) haben keinen `originalPrice`; `displayPrice` ist dann der
+  Normalpreis.
   Aktionsgruppen-Kacheln zeigen teils „jetzt 1.49€“ **ohne** Streichpreis —
   nicht deutbar, bewusst kein Angebot.
 - **Rezeptimport** über `recipe.getRecipe()`: ohne Angabe rendert Picnic die
