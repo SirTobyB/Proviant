@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapPicnicRecipe, parseNeededText } from './recipeMapping';
+import { mapPicnicRecipe, parseNeededText, recipeAtDefaultPortions } from './recipeMapping';
 
 describe('parseNeededText', () => {
 	it('liest Menge und Einheit aus dem Hinweis der Zutatenkachel', () => {
@@ -77,10 +77,27 @@ describe('mapPicnicRecipe', () => {
 		expect(mapPicnicRecipe({ ...gyros, ingredients: [] }).extraLines).toEqual([]);
 	});
 
-	it('lässt Varianten und Zutaten ohne Mengenangabe weg, die nicht zum Vorrat gehören', () => {
-		const names = mapped.ingredients.map((ing) => ing.name);
-		expect(names).not.toContain('Gyros vegan');
-		expect(names).not.toContain('Mühlen Chunks natur vegan');
+	it('lässt Abwandlungen weg', () => {
+		expect(mapped.ingredients.map((ing) => ing.name)).not.toContain('Gyros vegan');
+	});
+
+	// Live (29.12.2026): Zu nicht lieferbaren Produkten nennt Picnic keine Menge.
+	// Früher galten sie als Abwandlung — die Flädlesuppe kam ohne Flädle an
+	it('behält Hauptzutaten ohne Mengenangabe, nur ohne Menge', () => {
+		const soup = mapPicnicRecipe({
+			...gyros,
+			ingredients: [
+				{ name: 'Flädle', sellingUnitId: 's1', type: 'CORE', neededText: null, isAvailable: false, checked: false },
+				{ name: 'Tomaten Ketchup', sellingUnitId: 's2', type: 'CORE', neededText: null, isAvailable: true, checked: true },
+				{ name: 'Sesam', sellingUnitId: 's3', type: 'CORE', neededText: 'nach Belieben', isAvailable: true, checked: true },
+				{ name: 'Koriander', sellingUnitId: 's4', type: 'VARIATION', neededText: '(5 g benötigt)', isAvailable: true, checked: false }
+			]
+		});
+		expect(soup.ingredients).toEqual([
+			{ name: 'Flädle', amount: null, unit: null, picnicId: 's1', pantry: false },
+			{ name: 'Tomaten Ketchup', amount: null, unit: null, picnicId: 's2', pantry: false },
+			{ name: 'Sesam', amount: null, unit: null, picnicId: 's3', pantry: false }
+		]);
 	});
 
 	// Review: eine vorhandene, aber nicht lesbare Mengenangabe ist eine echte Zutat
@@ -100,7 +117,7 @@ describe('mapPicnicRecipe', () => {
 
 	it('behält ausgelaufene Produkte ohne ID und verwirft namenlose', () => {
 		expect(mapped.ingredients.find((ing) => ing.name === 'Altes Produkt')).toMatchObject({ picnicId: null });
-		expect(mapped.ingredients).toHaveLength(6);
+		expect(mapped.ingredients).toHaveLength(7);
 	});
 
 	it('nimmt bei eigenen Rezepten ohne Schritte die Notiz als Text', () => {
@@ -121,5 +138,48 @@ describe('mapPicnicRecipe', () => {
 	it('verkraftet Datenmüll, ohne zu werfen', () => {
 		expect(mapPicnicRecipe(null).ingredients).toEqual([]);
 		expect(mapPicnicRecipe({ ingredients: 'kaputt' }).servings).toBeNull();
+	});
+});
+
+describe('recipeAtDefaultPortions', () => {
+	/** Lädt wie `getRecipe()`: ohne Angabe die zuletzt gewählten Portionen, sonst die verlangten. */
+	function loader(shown: number, reload: (portions: number) => number | Error) {
+		const calls: (number | undefined)[] = [];
+		const load = async (portions?: number) => {
+			calls.push(portions);
+			const result = portions === undefined ? shown : reload(portions);
+			if (result instanceof Error) throw result;
+			return { portions: result, defaultPortions: 4 };
+		};
+		return { load, calls };
+	}
+
+	it('lädt nur einmal, wenn die Portionen schon stimmen', async () => {
+		const { load, calls } = loader(4, (p) => p);
+		expect(await recipeAtDefaultPortions(load)).toEqual({ portions: 4, defaultPortions: 4 });
+		expect(calls).toEqual([undefined]);
+	});
+
+	it('lädt mit den Standardportionen nach', async () => {
+		const { load, calls } = loader(3, (p) => p);
+		expect((await recipeAtDefaultPortions(load)).portions).toBe(4);
+		expect(calls).toEqual([undefined, 4]);
+	});
+
+	// Live (29.12.2026): Ein Rezept im Picnic-Warenkorb bleibt bei dessen Portionen,
+	// picnic-api wirft dann „rendered 2 portions instead of 4"
+	it('nimmt die gezeigten Portionen, wenn Picnic keine anderen herausgibt', async () => {
+		const refusal = new Error('Recipe x rendered 2 portions instead of 4');
+		const { load } = loader(2, () => refusal);
+		const reported: unknown[] = [];
+		expect(await recipeAtDefaultPortions(load, (err) => reported.push(err))).toEqual({ portions: 2, defaultPortions: 4 });
+		expect(reported).toEqual([refusal]);
+	});
+
+	it('reicht Drosselung und Netzfehler weiter, statt sie zu überdecken', async () => {
+		const throttled = Object.assign(new Error('403 Forbidden'), { name: 'PicnicApiError', status: 403, code: null });
+		await expect(recipeAtDefaultPortions(loader(2, () => throttled).load)).rejects.toBe(throttled);
+		const offline = new TypeError('fetch failed');
+		await expect(recipeAtDefaultPortions(loader(2, () => offline).load)).rejects.toBe(offline);
 	});
 });

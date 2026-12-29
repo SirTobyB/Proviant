@@ -8,8 +8,31 @@ und dieses Projekt hält sich an [Semantic Versioning](https://semver.org/lang/d
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Der Import von Picnic-Rezepten funktioniert wieder. Picnic DE liefert die
+  Rezeptseiten inzwischen in einem neuen Format (RSC), das die bisherige
+  picnic-api nicht lesen konnte — jeder Import endete mit „Picnic hat die Seite
+  in einem unerwarteten Format geliefert“.
+- Beim Rezeptimport fehlen keine Hauptzutaten mehr, zu denen Picnic keine Menge
+  nennt. Das trifft vor allem gerade nicht lieferbare Produkte: Die Flädlesuppe
+  wäre sonst ohne Flädle angekommen. Solche Zutaten kommen jetzt ohne Menge mit.
+- Rezepte, die Picnic nur mit einer festen Portionenzahl herausgibt (etwa weil
+  sie dort schon im Korb liegen), lassen sich importieren — mit genau diesen
+  Portionen und den dazu passenden Mengen, statt mit einer Fehlermeldung.
+- In der Rezeptliste des Picnic-Imports stand bei manchen Rezepten das Etikett
+  der Kachel als Name („Vorteilsrezept“ statt „Zucchini-Parmesan-Frittata“).
+
 ### Geändert
 
+- picnic-api auf 5.13.0 angehoben. Die Bibliothek meldet sich bei Picnic damit
+  als aktuelle App-Version (1.255.0) und liest neben den Rezepten auch die
+  Rezeptliste und die Favoriten im neuen Seitenformat. Beide liefert Picnic DE
+  noch im alten; stellt Picnic um, laufen sie ohne Änderung weiter.
+- Der Barcode-Scanner nutzt auf dem iPhone die neue Fassung von ZXing
+  (`zxing-wasm` 3.1.9) mit Sicherheits- und Erkennungskorrekturen, unter
+  anderem für QR-Codes; Android nutzt weiterhin den eingebauten Scanner des
+  Browsers.
 - Proviant meldet sich bei Picnic jetzt mit einer eigenen Geräte-ID statt mit
   der, die sich alle Nutzer der picnic-api teilen. Sperrt Picnic diese
   gemeinsame ID, ist Proviant davon nicht betroffen. Die ID entsteht beim

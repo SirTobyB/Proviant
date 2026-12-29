@@ -58,9 +58,9 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   - `picnic/` – **isolierter Adapter** um die inoffizielle `picnic-api`. Der
     Rest der App importiert Picnic **nur von hier**. Reine, eigenständig
     testbare Untermodule (ohne SvelteKit-Import): `checklist.ts`
-    (Lieferdaten-Normalisierung), `recipeImport.ts` (Parser für die
-    undokumentierten PML-/Fusion-Rezeptseiten, heute nur noch die
-    Rezeptliste), `recipeMapping.ts` (`getRecipe()` → Importformat),
+    (Lieferdaten-Normalisierung), `recipeImport.ts` (Importformat und
+    Zubereitungstext), `recipeMapping.ts` (`getRecipe()` → Importformat,
+    Standardportionen),
     `search.ts` (Produkttreffer der Fusion-Suchseite), `price.ts`
     (Preisdeutung), `productFacts.ts` (Marke, Herkunft, Bio, Nährwerte),
     `errors.ts` (Fehler → `picnic.error.*`; Routen melden Picnic-Fehler nur
@@ -218,9 +218,8 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   enthalten **keine EAN/GTIN**, Rezept**bilder** sind nicht abrufbar
   (S3 403, auch mit Auth-Header und für alle Größen/Formate — November 2026
   erneut geprüft; die ID `recipes/<hash>` steht zwar an `getRecipe()`) —
-  Produktbilder dagegen schon. Die Rezept-/Übersichtsseiten sind
-  dynamische PML-Strukturen; Parser dafür heuristisch und **defensiv** halten
-  (lieber leer zurückgeben als Datenmüll importieren).
+  Produktbilder dagegen schon. Eigene Parser für Picnic-Seiten **defensiv**
+  halten (lieber leer zurückgeben als Datenmüll importieren).
 - **picnic-api ab 5.x** liefert fertige camelCase-Modelle (`Cart`, `Delivery`,
   `Product`, `Recipe`) statt Picnics Roh-JSON; die rohen Seitenabrufe der
   Dienste sind `private`, Deep-Imports (`lib/domains/…/helpers`) gibt es
@@ -229,13 +228,17 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   stellt Seiten nach und nach auf RSC um) und `sendRequest()`. Zwei Stellen
   bleiben bewusst roh: die **Lieferungsdetails** (das Modell lässt
   `delivery.decorators` weg, also die Stornos, siehe unten) und die
-  **Rezeptseiten** (unsere Parser). Die **Suche** liefert Picnic DE noch als
-  Fusion (live geprüft, November 2026) — deshalb die Format-Weiche in
+  **Suche**. Die liefert Picnic DE noch als
+  Fusion (live geprüft, Dezember 2026) — deshalb die Format-Weiche in
   `searchProducts` mit eigenem Parser (`search.ts`). Die Bibliothek liest
   Fusion seit 5.3.1 zwar selbst, aber nur den kurzen Kachelnamen ohne Marke;
   unser Parser bleibt, damit Suchtreffer nicht anders heißen als bisher.
   Seit 5.5/5.6 liest die Bibliothek Produkt- und Angebotsseite auch als RSC
-  (NL ist umgestellt, DE noch Fusion, Stand November 2026).
+  (NL ist umgestellt, DE noch Fusion, Stand November 2026), seit 5.9–5.11 auch
+  Rezeptliste, Favoriten und Rezeptdetails. Die **Rezeptdetails** hat Picnic DE
+  im Dezember 2026 umgestellt — ohne Vorwarnung, der Import in 2.8.1 brach
+  damit komplett (`UnexpectedPageFormatError`). Meldet die App „unerwartetes
+  Format“, zuerst nach einer neueren picnic-api sehen.
 - **Kachelnamen** (`ProductTile` aus Favoriten, Ersatzvorschlägen, Suche):
   Ein hervorgehobener Namensanfang („Bio") steht in `namePrefix`, `name` ist
   nur der Rest — Namen deshalb immer über `tileName()` aus `picnic/tiles.ts`
@@ -254,9 +257,15 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   nicht deutbar, bewusst kein Angebot.
 - **Rezeptimport** über `recipe.getRecipe()`: ohne Angabe rendert Picnic die
   zuletzt in der App gewählte Portionenzahl, deshalb mit `defaultPortions`
-  nachladen. `neededText` („(0.75 EL benötigt)“) ist die benötigte Menge,
-  `quantity` die Zahl der **Gebinde**. `VARIATION` und Nicht-Vorrat-Zutaten
-  ohne `neededText` gehören zu Abwandlungen (z.B. vegan), nicht ins Rezept.
+  nachladen. Manche Rezepte bleiben trotzdem bei ihrer Zahl (live: eines mit
+  `inBasket`), `getRecipe()` wirft dann — `recipeAtDefaultPortions` nimmt in
+  dem Fall den ersten Abruf. `neededText` („(0.75 EL benötigt)“) ist die
+  benötigte Menge, `quantity` die Zahl der **Gebinde**. Nur `VARIATION` ist
+  eine Abwandlung (z.B. vegan) und gehört nicht ins Rezept. Ein **fehlender**
+  `neededText` heißt das nicht: Picnic lässt ihn bei nicht lieferbaren
+  Produkten weg und bei Zutaten, die der Haushalt in der App selbst ergänzt
+  hat. Aus so einem angepassten Rezept stammte die frühere, falsche Regel; sie
+  kostete Hauptzutaten.
 - **Produktdaten**: Herkunft steht nur in den Zusatzinformationen als
   „**Ursprungsland**“ (frische Ware); Bio nur aus dem Siegel in `labels`,
   als ganzes Wort. Der Grundpreis wird nicht gespeichert, sondern live
