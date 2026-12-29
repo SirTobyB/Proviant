@@ -24,6 +24,7 @@ import { mapPicnicRecipe } from './recipeMapping';
 import { createThrottle } from './throttle';
 import { extractProductFacts, type NutritionRow, type ProductFacts } from './productFacts';
 import { createImageCache, isValidImageId, type CachedImage } from './imageCache';
+import { loadDeviceId } from './deviceId';
 
 export { picnicErrorKind, isValidImageId };
 export type {
@@ -74,6 +75,13 @@ function authKeyFile(): string {
 	return path.join(env.DATA_DIR ?? '.', 'picnic-auth-key');
 }
 
+/** Eigene Geräte-ID (siehe `deviceId.ts`), liegt neben dem Auth-Key */
+function deviceId(): string {
+	return loadDeviceId(path.join(env.DATA_DIR ?? '.', 'picnic-device-id'), (err) =>
+		logWarn('Picnic-Geräte-ID nicht speicherbar, sie gilt nur bis zum Neustart', { fehler: errorSummary(err) })
+	);
+}
+
 export type ConnectionState = 'unconfigured' | 'disconnected' | 'needs2FA' | 'connected';
 
 let client: Client | null = null;
@@ -90,7 +98,7 @@ function getClient(): Client {
 		if (fs.existsSync(authKeyFile())) {
 			authKey = fs.readFileSync(authKeyFile(), 'utf8').trim();
 		}
-		client = new PicnicClient({ countryCode: 'DE', authKey });
+		client = new PicnicClient({ countryCode: 'DE', authKey, deviceId: deviceId() });
 	}
 	return client;
 }
