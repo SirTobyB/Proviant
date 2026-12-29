@@ -42,8 +42,8 @@ reinen Logik-Module ab: `units.ts`, `suggest.ts`, `mhd.ts`, `format.ts`,
 Wörterbücher), `picnic/unitQuantity.ts`, `picnic/checklist.ts`,
 `picnic/price.ts`, `picnic/search.ts`, `picnic/errors.ts`,
 `picnic/recipeMapping.ts`, `picnic/productFacts.ts`, `picnic/throttle.ts`,
-`picnic/imageCache.ts`, `picnic/tiles.ts`, `picnic/authKey.ts`,
-`picnic/renewingClient.ts`, `offers.ts`,
+`picnic/imageCache.ts`, `picnic/tiles.ts`, `picnic/deviceId.ts`,
+`picnic/authKey.ts`, `picnic/renewingClient.ts`, `offers.ts`,
 `priceTiers.ts`, `prices.ts`, `deliveryNewItems.ts`. Genau dort steckten die
 schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
 **mit Test**, nicht in eine Route.
@@ -218,6 +218,14 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   2FA-Stand, nie bei offener 2FA. Der alte Key bleibt daneben gültig (live
   geprüft, Dezember 2026). Die Datei nur über `writeAuthKey` schreiben
   (Zwischenname, dann umbenennen), und den Key nie loggen.
+  Daneben liegt `DATA_DIR/picnic-device-id`, unsere eigene **Geräte-ID**
+  (`picnic/deviceId.ts`, Header `x-picnic-did`): Ohne sie sendet picnic-api
+  einen Standardwert, den sich alle Nutzer der Bibliothek teilen — bei
+  python-picnic-api hat Picnic so eine geteilte ID im Dezember 2026 gesperrt.
+  Einmal erzeugt, bleibt sie; nicht bei jedem Start neu auswürfeln. Sie muss
+  **nicht** zum `pc:did` im Auth-Key passen (live geprüft, Dezember 2026:
+  Warenkorb und Suchseite lesen mit altem Key und neuer ID), ein Wechsel
+  erzwingt also keine neue Anmeldung.
   Grenzen der API (live geprüft): Suche findet **keine EANs**, Produktdetails
   enthalten **keine EAN/GTIN**, Rezept**bilder** sind nicht abrufbar
   (S3 403, auch mit Auth-Header und für alle Größen/Formate — November 2026
@@ -438,9 +446,9 @@ schwersten Bugs — neue Rechenlogik gehört deshalb in ein solches Modul
   esbuild mit **herunter**ziehen. Betroffen ist nur das Laden von
   `drizzle.config.ts`, Verifikation deshalb per `npm run db:generate`.
   Fällt der `@esbuild-kit`-Zweig aus dem Baum, kann der Override weg.
-- **Nicht committen:** `local.db*`, `/data`, `/images`, `picnic-auth-key*`, `.env`
-  (alle gitignored). Testdaten in der lokalen DB nach Verifikation wieder
-  aufräumen.
+- **Nicht committen:** `local.db*`, `/data`, `/images`, `picnic-auth-key*`,
+  `picnic-device-id`, `.env` (alle gitignored). Testdaten in der lokalen DB nach
+  Verifikation wieder aufräumen.
 - **Versionierung & Changelog:** Die App folgt
   [Semantic Versioning](https://semver.org/lang/de/); die Version steht in
   `package.json` und wird auf der Konto-Seite angezeigt. **Jede nennenswerte
